@@ -110,3 +110,23 @@ export interface CartResponse {
   message?: string;
   cart: CartData;
 }
+export interface CartProductUI {
+  id: string;
+  productKey: string;
+  name: string;
+  quantity: number;
+
+  sku?: string;
+  imageUrl: string;
+
+  attributes: {
+    size?: string;
+    color?: string;
+  };
+
+  pricing: {
+    originalPrice: CartPrice;
+    discountedPrice: CartPrice;
+    subtotal: CartPrice;
+  };
+}

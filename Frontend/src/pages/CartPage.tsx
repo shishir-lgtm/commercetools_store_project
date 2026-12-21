@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 
 import { fetchCart, recalculateCart } from "../services/CartService";
-
 import CartContent from "../components/cart/ShowCart";
+import { transformCart } from "../components/cart/TransformCart";
 import type { CartData } from "../types/cart";
 
 const cartId = "4a16e909-2d73-41e2-823f-77a16b0c7099";
 
 function Cart() {
   const [cart, setCart] = useState<CartData | null>(null);
+  const transformedData = cart ? transformCart(cart) : [];
+  console.log("the transformed data ", transformedData);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -99,7 +101,11 @@ function Cart() {
 
       {error && <p className="px-6 text-red-500">{error}</p>}
 
-      <CartContent cart={cart} onCartUpdate={handleCartUpdate} />
+      <CartContent
+        transformedData={transformedData}
+        cart={cart}
+        onCartUpdate={handleCartUpdate}
+      />
     </div>
   );
 }

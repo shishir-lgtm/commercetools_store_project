@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { createCart } from "../controller/cart/createCart.js";
 import {getCartById} from "../controller/cart/getCartByID.js";
+import { updateCart } from "../controller/cart/updateCart.js";
 import { addLineItemToCart } from "../controller/cart/addLineItemsCart.js";
 import { recalculateCart } from "../controller/cart/reCalculate.js";
 import { addDiscountCode } from "../controller/cart/addDiscountCode.js";
@@ -10,6 +11,7 @@ const router = Router();
 
 router.post("/", createCart);
 router.get("/:id", getCartById);
+router.post("/id/update-key",updateCart)
 router.post("/:id/line-items", addLineItemToCart);
 router.post("/:id/recalculate", recalculateCart);
 router.post("/:id/discount-codes",addDiscountCode)
