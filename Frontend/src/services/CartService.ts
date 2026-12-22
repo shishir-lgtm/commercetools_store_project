@@ -58,6 +58,29 @@ export async function fetchCart(
   }
 }
 
+export interface AvailableShippingMethod {
+  id: string;
+  key?: string;
+  name: string;
+  localizedName?: Record<string, string>;
+}
+
+export async function getAvailableShippingMethods(cartId: string): Promise<AvailableShippingMethod[]> {
+  const response = await fetch(`${API_BASE_URL}/carts/${cartId}/shipping-methods`);
+  const data = await response.json();
+  if (!response.ok || !data.success) throw new Error(data.message || "Failed to fetch shipping methods");
+  return data.shippingMethods as AvailableShippingMethod[];
+}
+
+export async function setCartShippingMethod(cartId: string, shippingMethodId: string): Promise<CartResponse> {
+  const response = await fetch(`${API_BASE_URL}/carts/${cartId}/shipping-method`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shippingMethodId }) });
+  return handleCartResponse(response);
+}
+export async function removeCartShippingMethod(cartId: string): Promise<CartResponse> {
+  const response = await fetch(`${API_BASE_URL}/carts/${cartId}/shipping-method`, { method: "DELETE" });
+  return handleCartResponse(response);
+}
+
 
 // Apply Discount Code (BOGO, percentage, fixed amount, etc.)
 export async function applyDiscountCode(
@@ -65,6 +88,7 @@ export async function applyDiscountCode(
   code: string,
 ): Promise<CartResponse> {
   try {
+      console.log("recevied discount code is",code)
     const response = await fetch(
       `${API_BASE_URL}/carts/${cartId}/discount-codes`,
       {
@@ -72,7 +96,7 @@ export async function applyDiscountCode(
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({discountCode: code }),
       },
     );
 

@@ -2,19 +2,19 @@
 import { Request, Response } from "express";
 import { apiRoot } from "../../client.js";
 
-export async function addDiscountCode(
+export async function applyDiscountCode(
   req: Request<{ id: string }>,
   res: Response
 ): Promise<void> {
   try {
     const { id } = req.params;
-    const { code } = req.body;
+    const { discountCode } = req.body;
 
-    // Validate the incoming discount code
-    if (!code || typeof code !== "string" || !code.trim()) {
+    // Validate the incoming discount discountCode
+    if (!discountCode || typeof discountCode !== "string" || !discountCode.trim()) {
       res.status(400).json({
         success: false,
-        message: "Discount code is required",
+        message: "Discount discountCode is required",
       });
       return;
     }
@@ -28,7 +28,7 @@ export async function addDiscountCode(
 
     const currentVersion = currentCart.body.version;
 
-    // Add the discount code to the Cart
+    // Add the discount discountCode to the Cart
     const updatedCart = await apiRoot
       .carts()
       .withId({ ID: id })
@@ -38,7 +38,7 @@ export async function addDiscountCode(
           actions: [
             {
               action: "addDiscountCode",
-              code: code.trim(),
+              code: discountCode.trim(),
             },
           ],
         },
@@ -47,7 +47,7 @@ export async function addDiscountCode(
 
     res.status(200).json({
       success: true,
-      message: "Discount code applied successfully",
+      message: "Discount discountCode applied successfully",
       cart: updatedCart.body,
     });
   } catch (error: any) {
@@ -55,7 +55,7 @@ export async function addDiscountCode(
 
     res.status(error.statusCode || 500).json({
       success: false,
-      message: "Failed to apply discount code",
+      message: "Failed to apply discount discountCode",
       error: error.message,
       details: error.body,
     });

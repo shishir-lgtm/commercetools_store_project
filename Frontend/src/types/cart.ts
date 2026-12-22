@@ -90,6 +90,12 @@ export interface CartData {
   version: number;
   lineItems: CartLineItem[];
   totalPrice: CartPrice;
+  shippingInfo?: {
+    shippingMethodName: Record<string, string>;
+    shippingMethod?: { typeId: string; id: string };
+    price: CartPrice;
+    taxedPrice?: CartTaxedPrice;
+  };
 
   discountCodes?: CartDiscountCode[];
 

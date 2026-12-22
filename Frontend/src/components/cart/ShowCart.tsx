@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Tag, X } from "lucide-react";
 
 import type { CartData, CartProductUI } from "../../types/cart";
@@ -6,6 +6,10 @@ import type { CartData, CartProductUI } from "../../types/cart";
 import {
   applyDiscountCode,
   removeDiscountCode,
+  getAvailableShippingMethods,
+  setCartShippingMethod,
+  removeCartShippingMethod,
+  type AvailableShippingMethod,
 } from "../../services/CartService";
 
 interface CartContentProps {
@@ -30,6 +34,64 @@ function CartContent({
   const [isApplying, setIsApplying] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const [discountError, setDiscountError] = useState("");
+  const [shippingState, setShippingState] = useState<{
+    cartId: string | null;
+    methods: AvailableShippingMethod[];
+    error: string;
+  }>({ cartId: null, methods: [], error: "" });
+  const [shippingPending, setShippingPending] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    getAvailableShippingMethods(cart.id)
+      .then((methods) => {
+        if (isCurrent) setShippingState({ cartId: cart.id, methods, error: "" });
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setShippingState({
+            cartId: cart.id,
+            methods: [],
+            error: error instanceof Error ? error.message : "Unable to load shipping methods",
+          });
+        }
+      });
+    return () => { isCurrent = false; };
+  }, [cart.id]);
+
+  const shippingLoading = shippingState.cartId !== cart.id;
+  const shippingMethods = shippingLoading ? [] : shippingState.methods;
+  const shippingError = shippingLoading ? "" : shippingState.error;
+
+  async function selectShipping(id: string) {
+    try {
+      setShippingPending(true);
+      setShippingState((current) => ({ ...current, error: "" }));
+      const result = id
+        ? await setCartShippingMethod(cart.id, id)
+        : await removeCartShippingMethod(cart.id);
+      onCartUpdate(result.cart);
+    } catch (error) {
+      setShippingState((current) => ({
+        ...current,
+        error: error instanceof Error ? error.message : "Unable to update shipping",
+      }));
+    } finally {
+      setShippingPending(false);
+    }
+  }
+
+  const selectedShippingName = cart.shippingInfo?.shippingMethodName;
+  const selectedShippingLabel = selectedShippingName
+    ? selectedShippingName.en ?? Object.values(selectedShippingName)[0]
+    : undefined;
+
+  function getShippingMethodLabel(method: AvailableShippingMethod) {
+    return method.localizedName?.["en-GB"]
+      ?? method.localizedName?.en
+      ?? Object.values(method.localizedName ?? {})[0]
+      ?? method.name;
+  }
 
   const currency = cart.totalPrice.currencyCode;
 
@@ -224,6 +286,39 @@ function CartContent({
           <aside>
             <div className="sticky top-6 space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
               <h2 className="text-xl font-bold text-gray-900">Cart Summary</h2>
+
+              <div className="space-y-2">
+                <label htmlFor="shipping-method" className="text-sm font-semibold text-gray-700">
+                  Shipping Method
+                </label>
+                <select
+                  id="shipping-method"
+                  disabled={shippingPending || shippingLoading}
+                  value={cart.shippingInfo?.shippingMethod?.id ?? ""}
+                  onChange={(event) => void selectShipping(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:cursor-wait disabled:bg-gray-100"
+                >
+                  <option value="">
+                    {shippingLoading ? "Loading shipping methods..." : "Select a shipping method"}
+                  </option>
+                  {shippingMethods.map((method) => (
+                    <option key={method.id} value={method.id}>
+                      {getShippingMethodLabel(method)}
+                    </option>
+                  ))}
+                </select>
+                {shippingPending && <p className="text-sm text-gray-500">Updating shipping...</p>}
+                {!shippingLoading && shippingMethods.length === 0 && !shippingError && (
+                  <p className="text-sm text-gray-500">No shipping methods are available for this cart.</p>
+                )}
+                {shippingError && <p role="alert" className="text-sm text-red-600">{shippingError}</p>}
+              </div>
+              {cart.shippingInfo && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Shipping{selectedShippingLabel ? ` · ${selectedShippingLabel}` : ""}</span>
+                  <span>{formatPrice(cart.shippingInfo.price.centAmount, cart.shippingInfo.price.currencyCode)}</span>
+                </div>
+              )}
 
               {/* Discount Code Section */}
               <div className="space-y-3">
