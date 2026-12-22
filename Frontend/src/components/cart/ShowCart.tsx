@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Tag, X } from "lucide-react";
 
 import type { CartData, CartProductUI } from "../../types/cart";
@@ -6,6 +6,7 @@ import type { CartData, CartProductUI } from "../../types/cart";
 import {
   applyDiscountCode,
   removeDiscountCode,
+  updateCartItemQuantity,
 } from "../../services/CartService";
 
 interface CartContentProps {
@@ -30,12 +31,63 @@ function CartContent({
   const [isApplying, setIsApplying] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const [discountError, setDiscountError] = useState("");
+
+  const [updatingLineItemId, setUpdatingLineItemId] = useState<string | null>(
+    null,
+  );
+
+  const [quantityError, setQuantityError] = useState("");
+  const [quantityNotice, setQuantityNotice] = useState<{
+    productKey: string;
+    message: string;
+  } | null>(null);
+  const quantityNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (quantityNoticeTimer.current) clearTimeout(quantityNoticeTimer.current);
+  }, []);
+
   const selectedShippingName = cart.shippingInfo?.shippingMethodName;
+
   const selectedShippingLabel = selectedShippingName
-    ? selectedShippingName.en ?? Object.values(selectedShippingName)[0]
+    ? (selectedShippingName.en ?? Object.values(selectedShippingName)[0])
     : undefined;
 
   const currency = cart.totalPrice.currencyCode;
+
+  // Update cart item quantity
+  async function handleQuantityChange(
+    productKey: string,
+    quantity: number,
+    direction: "increased" | "decreased",
+  ) {
+    if (quantity < 1 || updatingLineItemId) return;
+
+    try {
+      setUpdatingLineItemId(productKey);
+      setQuantityError("");
+      setQuantityNotice(null);
+      if (quantityNoticeTimer.current) clearTimeout(quantityNoticeTimer.current);
+
+      const response = await updateCartItemQuantity(
+        cart.id,
+        productKey,
+        quantity,
+      );
+
+      onCartUpdate(response.cart);
+      setQuantityNotice({ productKey, message: `Quantity ${direction}` });
+      quantityNoticeTimer.current = setTimeout(() => setQuantityNotice(null), 2400);
+    } catch (error) {
+      setQuantityError(
+        error instanceof Error
+          ? error.message
+          : "Unable to update item quantity.",
+      );
+    } finally {
+      setUpdatingLineItemId(null);
+    }
+  }
 
   // Original subtotal
   const originalSubtotal = cart.lineItems.reduce(
@@ -57,7 +109,10 @@ function CartContent({
   );
 
   const appliedCode = appliedDiscount?.discountCode.obj?.code;
-  const cartDiscount = cart.discountOnTotalPrice?.discountedAmount.centAmount ?? 0;
+
+  const cartDiscount =
+    cart.discountOnTotalPrice?.discountedAmount.centAmount ?? 0;
+
   const shippingPrice = cart.shippingInfo?.price;
 
   // Apply discount code
@@ -121,6 +176,7 @@ function CartContent({
           <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
             Shopping Cart
           </h1>
+
           <p className="mt-2 text-sm text-gray-500">
             Review your selected products before checkout.
           </p>
@@ -144,17 +200,22 @@ function CartContent({
                 <h3 className="font-semibold text-gray-800">
                   Your cart is empty
                 </h3>
+
                 <p className="mt-2 text-sm text-gray-500">
                   Add products to see them here.
                 </p>
               </div>
             ) : (
               transformedData.map((item) => {
-                const currency = item.pricing.originalPrice.currencyCode;
+                const itemCurrency = item.pricing.originalPrice.currencyCode;
+
                 const originalPrice = item.pricing.originalPrice.centAmount;
+
                 const discountedPrice = item.pricing.discountedPrice.centAmount;
 
                 const hasDiscount = discountedPrice < originalPrice;
+
+                const isUpdating = updatingLineItemId === item.productKey;
 
                 return (
                   <article
@@ -192,20 +253,73 @@ function CartContent({
                           <span className="mx-2">|</span>
                           Color: {item.attributes.color ?? "N/A"}
                         </p>
-
-                        <p className="mt-2 text-sm text-gray-600">
-                          Quantity: {item.quantity}
-                        </p>
                       </div>
 
+                      {/* Quantity Controls */}
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-medium text-gray-700">
+                          Quantity:
+                        </span>
+
+                        <div className="flex items-center rounded-lg border border-gray-300">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleQuantityChange(
+                                item.productKey,
+                                item.quantity - 1,
+                                "decreased",
+                              )
+                            }
+                            disabled={
+                              item.quantity <= 1 || !!updatingLineItemId
+                            }
+                            className="cursor-pointer px-3 py-1.5 text-lg hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            aria-label="Decrease quantity"
+                          >
+                            -
+                          </button>
+
+                          <span className="min-w-8 text-center text-sm font-semibold">
+                            {isUpdating ? "..." : item.quantity}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleQuantityChange(
+                                item.productKey,
+                                item.quantity + 1,
+                                "increased",
+                              )
+                            }
+                            disabled={!!updatingLineItemId}
+                            className="cursor-pointer px-3 py-1.5 text-lg hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            aria-label="Increase quantity"
+                          >
+                            +
+                          </button>
+                        </div>
+                        {quantityNotice?.productKey === item.productKey && (
+                          <span
+                            role="status"
+                            aria-live="polite"
+                            className="rounded-md border border-green-200 bg-green-50 px-3 py-1.5 text-sm font-semibold text-green-800 shadow-sm"
+                          >
+                            {quantityNotice.message}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Price */}
                       <div className="flex flex-wrap items-center gap-3">
                         <span className="text-lg font-bold text-gray-900">
-                          {formatPrice(discountedPrice, currency)}
+                          {formatPrice(discountedPrice, itemCurrency)}
                         </span>
 
                         {hasDiscount && (
                           <span className="text-sm text-gray-400 line-through">
-                            {formatPrice(originalPrice, currency)}
+                            {formatPrice(originalPrice, itemCurrency)}
                           </span>
                         )}
                       </div>
@@ -215,7 +329,7 @@ function CartContent({
                         <span className="font-semibold text-gray-800">
                           {formatPrice(
                             item.pricing.subtotal.centAmount,
-                            currency,
+                            itemCurrency,
                           )}
                         </span>
                       </p>
@@ -223,6 +337,10 @@ function CartContent({
                   </article>
                 );
               })
+            )}
+
+            {quantityError && (
+              <p className="text-sm text-red-600">{quantityError}</p>
             )}
           </section>
 
@@ -241,8 +359,10 @@ function CartContent({
                   <div className="flex items-center justify-between rounded-lg border border-green-200 bg-green-50 p-3">
                     <div className="flex items-center gap-2 text-sm text-green-700">
                       <Tag className="h-4 w-4" />
+
                       <div>
                         <p className="font-semibold">Discount Applied</p>
+
                         <p className="text-xs">
                           Code: {appliedCode ?? "Applied"}
                         </p>
@@ -287,45 +407,87 @@ function CartContent({
               <div className="border-t border-gray-200" />
 
               {/* Price Breakdown */}
-              <section aria-label="Price breakdown" className="space-y-3 text-sm">
+              <section
+                aria-label="Price breakdown"
+                className="space-y-3 text-sm"
+              >
                 <h3 className="font-semibold text-gray-900">Order breakdown</h3>
+
                 <div className="flex justify-between">
                   <span className="text-gray-500">Items subtotal</span>
-                  <span className="font-medium text-gray-900">{formatPrice(originalSubtotal, currency)}</span>
+
+                  <span className="font-medium text-gray-900">
+                    {formatPrice(originalSubtotal, currency)}
+                  </span>
                 </div>
+
                 {productDiscount > 0 && (
                   <div className="flex justify-between text-green-700">
                     <span>Product savings</span>
+
                     <span>-{formatPrice(productDiscount, currency)}</span>
                   </div>
                 )}
+
                 {cartDiscount > 0 && (
                   <div className="flex justify-between text-green-700">
-                    <span>Cart discount{appliedCode ? ` (${appliedCode})` : ""}</span>
+                    <span>
+                      Cart discount{appliedCode ? ` (${appliedCode})` : ""}
+                    </span>
+
                     <span>-{formatPrice(cartDiscount, currency)}</span>
                   </div>
                 )}
+
                 <div className="border-t border-gray-200 pt-3" />
+
                 {cart.taxedPrice && (
                   <>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Subtotal before tax</span>
-                      <span>{formatPrice(cart.taxedPrice.totalNet.centAmount, currency)}</span>
+
+                      <span>
+                        {formatPrice(
+                          cart.taxedPrice.totalNet.centAmount,
+                          currency,
+                        )}
+                      </span>
                     </div>
+
                     <div className="flex justify-between">
                       <span className="text-gray-500">Included tax</span>
-                      <span>{formatPrice(cart.taxedPrice.totalTax.centAmount, currency)}</span>
+
+                      <span>
+                        {formatPrice(
+                          cart.taxedPrice.totalTax.centAmount,
+                          currency,
+                        )}
+                      </span>
                     </div>
                   </>
                 )}
+
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Shipping{selectedShippingLabel ? ` · ${selectedShippingLabel}` : ""}</span>
-                  <span>{shippingPrice ? formatPrice(shippingPrice.centAmount, shippingPrice.currencyCode) : "Calculated at checkout"}</span>
+                  <span className="text-gray-500">
+                    Shipping
+                    {selectedShippingLabel ? ` · ${selectedShippingLabel}` : ""}
+                  </span>
+
+                  <span>
+                    {shippingPrice
+                      ? formatPrice(
+                          shippingPrice.centAmount,
+                          shippingPrice.currencyCode,
+                        )
+                      : "Calculated at checkout"}
+                  </span>
                 </div>
               </section>
+
               <div className="border-t border-gray-200 pt-4">
                 <div className="flex justify-between text-lg font-bold text-gray-900">
                   <span>Total</span>
+
                   <span>
                     {formatPrice(cart.totalPrice.centAmount, currency)}
                   </span>

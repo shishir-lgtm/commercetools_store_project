@@ -126,3 +126,26 @@ export async function removeDiscountCode(
     throw error;
   }
 }
+export async function updateCartItemQuantity(
+  cartId: string,
+  productKey: string,
+  quantity: number
+): Promise<CartResponse> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/carts/${cartId}/line-items/${productKey}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ quantity }),
+      }
+    );
+
+    return await handleCartResponse(response);
+  } catch (error) {
+    console.error("Error updating cart item quantity:", error);
+    throw error;
+  }
+}
