@@ -211,9 +211,9 @@ function CartContent({
 
                 const originalPrice = item.pricing.originalPrice.centAmount;
 
-                const discountedPrice = item.pricing.discountedPrice.centAmount;
-
-                const hasDiscount = discountedPrice < originalPrice;
+                const productDiscount = item.pricing.productDiscount;
+                const cartDiscounts = item.pricing.cartDiscounts;
+                const originalLinePrice = originalPrice * item.quantity;
 
                 const isUpdating = updatingLineItemId === item.productKey;
 
@@ -311,28 +311,70 @@ function CartContent({
                         )}
                       </div>
 
-                      {/* Price */}
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-lg font-bold text-gray-900">
-                          {formatPrice(discountedPrice, itemCurrency)}
-                        </span>
-
-                        {hasDiscount && (
-                          <span className="text-sm text-gray-400 line-through">
-                            {formatPrice(originalPrice, itemCurrency)}
+                      {/* Per-product price and discount breakdown */}
+                      <section
+                        aria-label={`${item.name} price breakdown`}
+                        className="w-full max-w-md rounded-lg border border-gray-200 bg-gray-50 p-4"
+                      >
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <h4 className="text-sm font-semibold text-gray-800">
+                            Price breakdown
+                          </h4>
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              item.pricing.hasDiscount
+                                ? "bg-green-100 text-green-800"
+                                : "bg-gray-200 text-gray-600"
+                            }`}
+                          >
+                            {item.pricing.hasDiscount
+                              ? "Discount applied"
+                              : "No discount applied"}
                           </span>
-                        )}
-                      </div>
+                        </div>
 
-                      <p className="text-sm text-gray-500">
-                        Line Total:{" "}
-                        <span className="font-semibold text-gray-800">
-                          {formatPrice(
-                            item.pricing.subtotal.centAmount,
-                            itemCurrency,
+                        <dl className="space-y-2 text-sm">
+                          <div className="flex justify-between gap-4">
+                            <dt className="text-gray-600">
+                              Original price
+                              <span className="ml-1 text-xs text-gray-500">
+                                ({formatPrice(originalPrice, itemCurrency)} × {item.quantity})
+                              </span>
+                            </dt>
+                            <dd className="shrink-0 text-gray-800">
+                              {formatPrice(originalLinePrice, itemCurrency)}
+                            </dd>
+                          </div>
+
+                          {productDiscount && (
+                            <div className="flex justify-between gap-4 text-green-700">
+                              <dt>Product discount</dt>
+                              <dd className="shrink-0">
+                                −{formatPrice(productDiscount.amount.centAmount, itemCurrency)}
+                              </dd>
+                            </div>
                           )}
-                        </span>
-                      </p>
+
+                          {cartDiscounts.map((discount) => (
+                            <div
+                              key={discount.discountId}
+                              className="flex justify-between gap-4 text-green-700"
+                            >
+                              <dt>{discount.name ?? "Cart discount"}</dt>
+                              <dd className="shrink-0">
+                                −{formatPrice(discount.amount.centAmount, discount.amount.currencyCode)}
+                              </dd>
+                            </div>
+                          ))}
+
+                          <div className="flex justify-between gap-4 border-t border-gray-200 pt-2 font-semibold text-gray-900">
+                            <dt>Final discounted price</dt>
+                            <dd className="shrink-0">
+                              {formatPrice(item.pricing.subtotal.centAmount, item.pricing.subtotal.currencyCode)}
+                            </dd>
+                          </div>
+                        </dl>
+                      </section>
                     </div>
                   </article>
                 );

@@ -14,6 +14,10 @@ export interface CartDiscount {
   discount: {
     typeId: string;
     id: string;
+    obj?: {
+      name?: Record<string, string>;
+      key?: string;
+    };
   };
   discountedAmount: CartPrice;
 }
@@ -43,6 +47,10 @@ export interface CartLineItem {
       discount?: {
         typeId: string;
         id: string;
+        obj?: {
+          name?: Record<string, string>;
+          key?: string;
+        };
       };
     };
   };
@@ -134,5 +142,15 @@ export interface CartProductUI {
     originalPrice: CartPrice;
     discountedPrice: CartPrice;
     subtotal: CartPrice;
+    productDiscount?: {
+      discountId?: string;
+      amount: CartPrice;
+    };
+    cartDiscounts: {
+      discountId: string;
+      name?: string;
+      amount: CartPrice;
+    }[];
+    hasDiscount: boolean;
   };
 }
