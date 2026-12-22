@@ -6,30 +6,34 @@ export async function addLineItemToCart(
   req: Request<
     { id: string },
     {},
-    { variantId: number; quantity: number }
+    { productId: string; variantId: number; quantity: number }
   >,
   res: Response
 ): Promise<void> {
   try {
     const { id } = req.params;
-    const { variantId, quantity } = req.body;
+    const { productId, variantId, quantity } = req.body;
 
-    if (!variantId || !quantity || quantity <= 0) {
+    if (
+      !productId ||
+      !Number.isInteger(variantId) ||
+      variantId < 1 ||
+      !Number.isInteger(quantity) ||
+      quantity < 1
+    ) {
       res.status(400).json({
         success: false,
-        message: "Valid variantId and quantity are required",
+        message: "Valid productId, variantId and quantity are required",
       });
       return;
     }
 
-    // Fetch the latest Cart version
     const cartResponse = await apiRoot
       .carts()
       .withId({ ID: id })
       .get()
       .execute();
 
-    // Add Blue Cotton Shirt to the Cart
     const updateResponse = await apiRoot
       .carts()
       .withId({ ID: id })
@@ -39,7 +43,7 @@ export async function addLineItemToCart(
           actions: [
             {
               action: "addLineItem",
-              productId: "f39cf7c1-ea55-40bd-a885-78615080d1e8",
+              productId,
               variantId,
               quantity,
             },
@@ -50,7 +54,7 @@ export async function addLineItemToCart(
 
     res.status(200).json({
       success: true,
-      message: "Blue Cotton Shirt added to Cart successfully",
+      message: "Product added to Cart successfully",
       cart: updateResponse.body,
     });
   } catch (error: any) {
