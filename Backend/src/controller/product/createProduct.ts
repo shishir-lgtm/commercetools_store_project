@@ -20,6 +20,7 @@ export async function createProduct(
       size,
       color,
       fabric,
+      prices,
     } = req.body;
 
     // Validate required fields
@@ -29,12 +30,30 @@ export async function createProduct(
       !productTypeId ||
       !sku ||
       !size ||
-      !color
+      !color ||
+      !Array.isArray(prices) ||
+      prices.length === 0
     ) {
       res.status(400).json({
         success: false,
         message:
-          "name, slug, productTypeId, sku, size and color are required",
+          "name, slug, productTypeId, sku, size, color and prices are required",
+      });
+      return;
+    }
+
+    // Validate prices
+    const invalidPrice = prices.some(
+      (price) =>
+        !price.currencyCode ||
+        !Number.isInteger(price.centAmount) ||
+        price.centAmount < 0
+    );
+
+    if (invalidPrice) {
+      res.status(400).json({
+        success: false,
+        message: "Each price must have a valid currencyCode and centAmount",
       });
       return;
     }
@@ -58,6 +77,15 @@ export async function createProduct(
 
       masterVariant: {
         sku,
+
+        prices: prices.map((price) => ({
+          value: {
+            currencyCode: price.currencyCode,
+            centAmount: price.centAmount,
+          },
+          ...(price.country ? { country: price.country } : {}),
+        })),
+
         attributes: [
           {
             name: "clothing-size",
@@ -68,10 +96,12 @@ export async function createProduct(
             value: color,
           },
           ...(fabric
-            ? [{
-                name: "clothing-fabric",
-                value: fabric,
-              }]
+            ? [
+                {
+                  name: "clothing-fabric",
+                  value: fabric,
+                },
+              ]
             : []),
         ],
       },
@@ -102,7 +132,6 @@ export async function createProduct(
           response.body.masterData.staged.masterVariant,
       },
     });
-
   } catch (error: any) {
     console.error("Error creating product:", error.message);
     console.error("Status code:", error.statusCode);
