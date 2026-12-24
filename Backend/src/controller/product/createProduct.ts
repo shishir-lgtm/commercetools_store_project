@@ -20,6 +20,8 @@ export async function createProduct(
       size,
       color,
       fabric,
+      brand,
+      clothing_fit,
       prices,
     } = req.body;
 
@@ -31,13 +33,14 @@ export async function createProduct(
       !sku ||
       !size ||
       !color ||
+      !brand ||
+      !clothing_fit ||
       !Array.isArray(prices) ||
       prices.length === 0
     ) {
       res.status(400).json({
         success: false,
-        message:
-          "name, slug, productTypeId, sku, size, color and prices are required",
+        message: "Required product fields are missing",
       });
       return;
     }
@@ -61,20 +64,33 @@ export async function createProduct(
     // Build commercetools ProductDraft
     const productDraft: ProductDraft = {
       key,
+
       name: {
         "en-GB": name,
       },
+
       slug: {
         "en-GB": slug,
       },
+
       productType: {
         typeId: "product-type",
         id: productTypeId,
       },
+
       description: description
         ? { "en-GB": description }
         : undefined,
 
+      // Product-level attributes
+      attributes: [
+        {
+          name: "brand",
+          value: brand,
+        },
+      ],
+
+      // Variant-level attributes
       masterVariant: {
         sku,
 
@@ -103,15 +119,21 @@ export async function createProduct(
                 },
               ]
             : []),
+         {
+          name: "clothing_fit",
+           value: clothing_fit,
+           },
         ],
       },
     };
 
+    // Debug logs
     console.log(
-      "Product Draft:",
+      "FINAL PRODUCT DRAFT:",
       JSON.stringify(productDraft, null, 2)
     );
 
+    // Create product
     const response = await apiRoot
       .products()
       .post({
@@ -128,6 +150,7 @@ export async function createProduct(
         version: response.body.version,
         name: response.body.masterData.staged.name,
         productType: response.body.productType,
+        
         masterVariant:
           response.body.masterData.staged.masterVariant,
       },

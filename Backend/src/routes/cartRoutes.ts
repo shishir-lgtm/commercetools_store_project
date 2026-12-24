@@ -12,6 +12,7 @@ import { removeDiscountCode } from "../controller/cart/removeDiscountCode.js";
 import { getShippingMethods, setShippingMethod, removeShippingMethod } from "../controller/cart/shipping.js";
 const router = Router();
 
+
 router.post("/", createCart);
 router.get("/:id", getCartById);
 router.post("/id/update-key",updateCart)

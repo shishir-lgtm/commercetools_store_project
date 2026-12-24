@@ -6,10 +6,15 @@ export interface CreateProductRequest {
   productTypeId: string;
   description?: string;
 
+  // Product-level attributes
+  brand: string;
+
+  // Variant-level attributes
   sku: string;
   size: string;
   color: string;
   fabric?: string;
+  clothing_fit: "regular" | "slim" | "oversized";
 
   prices: {
     currencyCode: string;

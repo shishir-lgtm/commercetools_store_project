@@ -1,3 +1,4 @@
+
 import type { Request, Response } from "express";
 import { apiRoot } from "../../../client.js";
 
@@ -6,26 +7,58 @@ export async function getProductProjections(
   res: Response
 ): Promise<void> {
   try {
-    const { key, currency, country,expand,sort,limit,offset } = req.query;
+    const {
+      key,
+      currency,
+      country,
+      customerGroupId,
+      categoryId,
+      expand,
+      sort,
+      limit,
+      offset,
+    } = req.query;
 
     const response = await apiRoot
       .productProjections()
       .get({
         queryArgs: {
-         ...(key ? { where: [`key="${String(key)}"`] } : {}),
-         ...(currency ? { priceCurrency: String(currency) } : {}),
-         ...(country ? { priceCountry: String(country) } : {}),
-         ...(expand ? { expand: String(expand).split(",") }: {}),
-         ...(sort ? { sort: String(sort).split(",") }: {}),
-         ...(limit ? { limit: Number(limit) }: {}),
-         ...(offset ? { offset: Number(offset) }: {}),
+          where: [
+            ...(key ? [`key="${String(key)}"`] : []),
+            ...(categoryId
+              ? [`categories(id="${String(categoryId)}")`]
+              : []),
+          ],
+
+          ...(currency
+            ? { priceCurrency: String(currency) }
+            : {}),
+
+          ...(country
+            ? { priceCountry: String(country) }
+            : {}),
+
+          ...(customerGroupId
+            ? { priceCustomerGroup: String(customerGroupId) }
+            : {}),
+
+          ...(expand
+            ? { expand: String(expand).split(",") }
+            : {}),
+
+          ...(sort
+            ? { sort: String(sort).split(",") }
+            : {}),
+
+          ...(limit ? { limit: Number(limit) } : {}),
+          ...(offset ? { offset: Number(offset) } : {}),
         },
       })
       .execute();
 
     res.status(200).json({
       success: true,
-       total: response.body.total,
+      total: response.body.total,
       returned: response.body.results.length,
       limit: response.body.limit,
       offset: response.body.offset,
