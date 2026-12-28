@@ -1,43 +1,85 @@
+import { useEffect, useState } from "react";
 import { ShoppingCart } from "lucide-react";
+
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
-const products = [
-  {
-    id: 1,
-    name: "Blue Cotton Shirt",
-    price: 2250,
-    oldPrice: 2500,
-    image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600",
-    tag: "10% OFF",
-  },
-  {
-    id: 2,
-    name: "Classic White Shirt",
-    price: 1899,
-    oldPrice: 2199,
-    image: "https://images.unsplash.com/photo-1603252109303-2751441dd157?w=600",
-    tag: "SALE",
-  },
-  {
-    id: 3,
-    name: "Casual Denim Jacket",
-    price: 2999,
-    oldPrice: 3499,
-    image: "https://images.unsplash.com/photo-1516257984-b1b4d707412e?w=600",
-    tag: "POPULAR",
-  },
-  {
-    id: 4,
-    name: "Everyday T-Shirt",
-    price: 999,
-    oldPrice: 1299,
-    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600",
-    tag: "NEW",
-  },
-];
+
+import { getStoreProducts } from "../../services/storeService";
+import type { StoreProduct, ProductVariant } from "../../types/storeTypes";
 
 function FeaturedProducts() {
+  const [products, setProducts] = useState<StoreProduct[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>("");
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const data = await getStoreProducts("india-store");
+        setProducts(data);
+      } catch (error) {
+        console.error("Error fetching products:", error);
+        setError("Unable to load products. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  const getProductName = (
+    name: StoreProduct["masterData"]["current"]["name"],
+  ): string => {
+    return (
+      name?.["en-GB"] ||
+      name?.["en-US"] ||
+      Object.values(name || {})[0] ||
+      "Unnamed Product"
+    );
+  };
+
+  const getProductPrice = (variant?: ProductVariant) => {
+    if (!variant?.prices?.length) return null;
+
+    const price =
+      variant.prices.find(
+        (item) => item.value.currencyCode === "INR" && item.country === "IN",
+      ) || variant.prices.find((item) => item.value.currencyCode === "INR");
+
+    if (!price) return null;
+
+    return {
+      currentPrice:
+        (price.discounted?.value.centAmount ?? price.value.centAmount) / 100,
+
+      oldPrice: price.value.centAmount / 100,
+
+      hasDiscount: Boolean(price.discounted),
+    };
+  };
+
+  if (loading) {
+    return (
+      <section className="mx-auto max-w-7xl px-6 py-16">
+        <h2 className="mb-8 text-3xl font-bold">Featured Products</h2>
+        <p>Loading products...</p>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="mx-auto max-w-7xl px-6 py-16">
+        <p className="text-red-500">{error}</p>
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-7xl px-6 py-16">
       <div className="mb-8 flex items-end justify-between">
@@ -45,46 +87,78 @@ function FeaturedProducts() {
           <p className="text-sm font-semibold uppercase tracking-widest text-primary">
             Our Collection
           </p>
+
           <h2 className="mt-2 text-3xl font-bold">Featured Products</h2>
         </div>
 
         <Button variant="outline">View All</Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {products.map((product) => (
-          <Card key={product.id} className="overflow-hidden border-0 shadow-sm">
-            <div className="relative h-64 overflow-hidden bg-gray-100">
-              <img
-                src={product.image}
-                alt={product.name}
-                className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-              />
+      {products.length === 0 ? (
+        <p>No products available in this Store.</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {products.map((product) => {
+            const currentProduct = product.masterData?.current;
+            const variant = currentProduct?.masterVariant;
 
-              <Badge className="absolute left-3 top-3">{product.tag}</Badge>
-            </div>
+            const productName = getProductName(currentProduct?.name || {});
 
-            <div className="space-y-3 p-4">
-              <h3 className="font-semibold">{product.name}</h3>
+            const productPrice = getProductPrice(variant);
+            const image = variant?.images?.[0]?.url;
 
-              <div className="flex items-center gap-3">
-                <span className="font-bold">
-                  ₹{product.price.toLocaleString("en-IN")}
-                </span>
+            return (
+              <Card
+                key={product.id}
+                className="overflow-hidden border-0 shadow-sm"
+              >
+                <div className="relative h-64 overflow-hidden bg-gray-100">
+                  {image ? (
+                    <img
+                      src={image}
+                      alt={productName}
+                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-gray-400">
+                      No image available
+                    </div>
+                  )}
 
-                <span className="text-sm text-gray-400 line-through">
-                  ₹{product.oldPrice.toLocaleString("en-IN")}
-                </span>
-              </div>
+                  {productPrice?.hasDiscount && (
+                    <Badge className="absolute left-3 top-3">SALE</Badge>
+                  )}
+                </div>
 
-              <Button className="w-full gap-2">
-                <ShoppingCart className="h-4 w-4" />
-                Add to Cart
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+                <div className="space-y-3 p-4">
+                  <h3 className="font-semibold">{productName}</h3>
+
+                  {productPrice ? (
+                    <div className="flex items-center gap-3">
+                      <span className="font-bold">
+                        ₹{productPrice.currentPrice.toLocaleString("en-IN")}
+                      </span>
+
+                      {productPrice.hasDiscount && (
+                        <span className="text-sm text-gray-400 line-through">
+                          ₹{productPrice.oldPrice.toLocaleString("en-IN")}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500">Price unavailable</p>
+                  )}
+
+                  <Button className="w-full gap-2">
+                    <ShoppingCart className="h-4 w-4" />
+                    Add to Cart
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
