@@ -9,6 +9,7 @@ import assignTaxCategoryRoutes from "./routes/assignTaxCategoryRoutes.js";
 import productDiscountRoutes from "./routes/productDiscountRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import cartDiscountRoutes from "./routes/cartDiscountRoutes.js"
+import storeRoutes from "./routes/storeRoutes.js"
 const app = express();
 
 app.use(
@@ -29,5 +30,6 @@ app.use("/api/product-tax-category", assignTaxCategoryRoutes);
 app.use("/api/product-discounts", productDiscountRoutes);
 app.use("/api/carts", cartRoutes);
 app.use("/api/cart-discounts",cartDiscountRoutes)
+app.use("/api/stores",storeRoutes)
 
 export default app;
