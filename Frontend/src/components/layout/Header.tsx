@@ -44,6 +44,7 @@ function Header() {
           <Button
             variant="ghost"
             size="icon"
+            nativeButton={false}
             render={<a href="/cart" aria-label="Shopping cart" />}
           >
             <ShoppingBag />

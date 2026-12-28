@@ -36,11 +36,11 @@ export interface ProductVariant {
 export interface StoreProduct {
   id: string;
   key?: string;
-  masterData: {
-    current: {
+  masterData?: {
+    current?: {
       name: LocalizedString;
       description?: LocalizedString;
-      masterVariant: ProductVariant;
+      masterVariant?: ProductVariant;
     };
   };
 }

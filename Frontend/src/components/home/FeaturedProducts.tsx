@@ -6,7 +6,11 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 
 import { getStoreProducts } from "../../services/storeService";
-import type { StoreProduct, ProductVariant } from "../../types/storeTypes";
+import type {
+  LocalizedString,
+  ProductVariant,
+  StoreProduct,
+} from "../../types/storeTypes";
 
 function FeaturedProducts() {
   const [products, setProducts] = useState<StoreProduct[]>([]);
@@ -33,7 +37,7 @@ function FeaturedProducts() {
   }, []);
 
   const getProductName = (
-    name: StoreProduct["masterData"]["current"]["name"],
+    name: LocalizedString,
   ): string => {
     return (
       name?.["en-GB"] ||
@@ -44,12 +48,13 @@ function FeaturedProducts() {
   };
 
   const getProductPrice = (variant?: ProductVariant) => {
-    if (!variant?.prices?.length) return null;
+    const prices = variant?.prices;
+    if (!Array.isArray(prices) || prices.length === 0) return null;
 
     const price =
-      variant.prices.find(
+      prices.find(
         (item) => item.value.currencyCode === "INR" && item.country === "IN",
-      ) || variant.prices.find((item) => item.value.currencyCode === "INR");
+      ) || prices.find((item) => item.value.currencyCode === "INR");
 
     if (!price) return null;
 
