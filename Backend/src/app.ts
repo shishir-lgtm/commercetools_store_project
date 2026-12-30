@@ -11,6 +11,7 @@ import cartRoutes from "./routes/cartRoutes.js";
 import cartDiscountRoutes from "./routes/cartDiscountRoutes.js"
 import storeRoutes from "./routes/storeRoutes.js"
 import customerRoutes from "./routes/customerRoutes.js"
+import shoppingListRoutes from "./routes/shoppingListRoutes.js";
 const app = express();
 
 app.use(
@@ -33,4 +34,5 @@ app.use("/api/carts", cartRoutes);
 app.use("/api/cart-discounts",cartDiscountRoutes)
 app.use("/api/stores",storeRoutes)
 app.use("/api/customers",customerRoutes)
+app.use("/api/shopping-lists",shoppingListRoutes)
 export default app;
