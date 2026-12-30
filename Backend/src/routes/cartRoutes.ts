@@ -9,6 +9,9 @@ import { recalculateCart } from "../controller/cart/reCalculate.js";
 import { applyDiscountCode } from "../controller/cart/applyDiscountCode.js";
 import { checkDiscountValidity } from "../middleware/checkDiscountValidity.js";
 import { removeDiscountCode } from "../controller/cart/removeDiscountCode.js";
+import { addPaymentToCart } from "../controller/cart/addPaymentToCart.js";
+import { setCartShippingAddress } from "../controller/cart/setCartShippingAddress.js";
+
 import { getShippingMethods, setShippingMethod, removeShippingMethod } from "../controller/cart/shipping.js";
 const router = Router();
 
@@ -19,7 +22,9 @@ router.post("/id/update-key",updateCart)
 router.post("/:id/line-items", addLineItemToCart);
 router.patch("/:id/line-items/:productKey", changeLineItemQty);
 router.post("/:id/recalculate", recalculateCart);
+router.post("/:cartId/payments", addPaymentToCart);
 router.post("/:id/discount-codes",checkDiscountValidity,applyDiscountCode)
+router.post("/:cartId/shipping-address", setCartShippingAddress);
 router.delete("/:id/discount-codes/:discountCodeId", removeDiscountCode);
 router.get("/:id/shipping-methods", getShippingMethods);
 router.put("/:id/shipping-method", setShippingMethod);

@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors"
 
+import errorHandler from "./middleware/errorHandler.js";
 import productRoutes from "./routes/productRoutes.js";
 import productTypeRoutes from "./routes/productTypeRoutes.js";
 import taxCategoryRoutes from "./routes/taxCategoryRoutes.js";
@@ -12,6 +13,8 @@ import cartDiscountRoutes from "./routes/cartDiscountRoutes.js"
 import storeRoutes from "./routes/storeRoutes.js"
 import customerRoutes from "./routes/customerRoutes.js"
 import shoppingListRoutes from "./routes/shoppingListRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
 const app = express();
 
 app.use(
@@ -35,4 +38,7 @@ app.use("/api/cart-discounts",cartDiscountRoutes)
 app.use("/api/stores",storeRoutes)
 app.use("/api/customers",customerRoutes)
 app.use("/api/shopping-lists",shoppingListRoutes)
+app.use("/api/payments", paymentRoutes);
+app.use("/api/orders", orderRoutes);
+app.use(errorHandler);
 export default app;
