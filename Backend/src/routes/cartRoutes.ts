@@ -12,7 +12,7 @@ import { removeDiscountCode } from "../controller/cart/removeDiscountCode.js";
 import { addPaymentToCart } from "../controller/cart/addPaymentToCart.js";
 import { setCartShippingAddress } from "../controller/cart/setCartShippingAddress.js";
 
-import { getShippingMethods, setShippingMethod, removeShippingMethod } from "../controller/cart/shipping.js";
+import { getShippingMethods, setShippingMethod, removeShippingMethod } from "../controller/cart/Shipping/shipping.js";
 const router = Router();
 
 
