@@ -1,6 +1,6 @@
 
 import type { Request, Response, NextFunction } from "express";
-import { apiRoot } from "../../client.js";
+import { apiRoot } from "../../../client.js";
 
 export const setCartShippingAddress = async (
   req: Request<{ cartId: string }, {}, { version: number }>,

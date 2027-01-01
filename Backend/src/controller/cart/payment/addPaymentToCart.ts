@@ -1,6 +1,6 @@
 
 import type { Request, Response, NextFunction } from "express";
-import { apiRoot } from "../../client.js";
+import { apiRoot } from "../../../client.js";
 
 interface AddPaymentToCartRequest {
   version: number;

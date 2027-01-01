@@ -1,6 +1,6 @@
 
 import { Request, Response } from "express";
-import { apiRoot } from "../../client.js";
+import { apiRoot } from "../../../client.js";
 
 export async function applyDiscountCode(
   req: Request<{ id: string }>,
